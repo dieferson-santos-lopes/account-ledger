@@ -1,0 +1,20 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: account-ledger-postgres
+    environment:
+      POSTGRES_DB: account_ledger
+      POSTGRES_USER: account_ledger
+      POSTGRES_PASSWORD: account_ledger
+    ports:
+      - "5432:5432"
+    volumes:
+      - account-ledger-pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U account_ledger -d account_ledger"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  account-ledger-pgdata:
