@@ -1,7 +1,7 @@
 package com.pismo.accountledger.domain.account.usecases;
 
+import com.pismo.accountledger.domain.account.exceptions.AccountNotFoundException;
 import com.pismo.accountledger.domain.account.models.responses.AccountResponse;
-import com.pismo.accountledger.domain.exceptions.ResourceNotFoundException;
 import com.pismo.accountledger.infra.account.repositories.AccountRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -18,6 +18,6 @@ public class FindAccountUseCase {
     return repository
         .findById(accountId)
         .map(AccountResponse::from)
-        .orElseThrow(() -> new ResourceNotFoundException("Account " + accountId + " not found"));
+        .orElseThrow(() -> new AccountNotFoundException(accountId));
   }
 }

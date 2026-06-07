@@ -1,9 +1,9 @@
 package com.pismo.accountledger.domain.account.usecases;
 
 import com.pismo.accountledger.domain.account.entities.Account;
+import com.pismo.accountledger.domain.account.exceptions.AccountAlreadyExistsException;
 import com.pismo.accountledger.domain.account.models.requests.CreateAccountRequest;
 import com.pismo.accountledger.domain.account.models.responses.AccountResponse;
-import com.pismo.accountledger.domain.exceptions.ResourceAlreadyExistsException;
 import com.pismo.accountledger.infra.account.repositories.AccountRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -27,7 +27,7 @@ public class CreateAccountUseCase {
 
   private void validateDocumentNumberIsUnique(String documentNumber) {
     if (repository.existsByDocumentNumber(documentNumber)) {
-      throw new ResourceAlreadyExistsException("Account with this document_number already exists");
+      throw new AccountAlreadyExistsException();
     }
   }
 }

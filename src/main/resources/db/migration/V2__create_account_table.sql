@@ -8,14 +8,6 @@ CREATE TABLE account (
     CONSTRAINT uk_account_document_number UNIQUE (document_number)
 );
 
-CREATE OR REPLACE FUNCTION set_updated_at()
-    RETURNS TRIGGER AS $$
-BEGIN
-    NEW.updated_at = now();
-    RETURN NEW;
-END;
-$$ LANGUAGE plpgsql;
-
 CREATE OR REPLACE TRIGGER trg_account_set_updated_at
     BEFORE UPDATE ON account
     FOR EACH ROW

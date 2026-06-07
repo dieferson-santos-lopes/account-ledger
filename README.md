@@ -14,7 +14,7 @@ Arquitetura em camadas `application` / `domain` / `infra`, um use case por class
 
 Os tipos de operação **não são tabela** — vivem no enum `OperationType` (código + direção): 1=Normal Purchase, 2=Purchase with installments, 3=Withdrawal, 4=Credit Voucher.
 
-**Regra de sinal do `amount`**: o cliente sempre envia um valor **positivo** (`@Positive` no request); o domínio aplica o sinal conforme o tipo de operação — compra, parcelado e saque ficam **negativos**; voucher de crédito fica **positivo**. A regra é intrínseca ao tipo: cada constante do enum declara sua direção e `OperationType.signed(amount)` aplica o sinal.
+**Regra de sinal do `amount`**: o cliente sempre envia um valor **positivo** (`@Positive` no request); o domínio aplica o sinal conforme o tipo de operação — compra, parcelado e saque ficam **negativos**; voucher de crédito fica **positivo**. A regra vive em três camadas que se complementam: cada constante do enum declara sua direção (`OperationType.signed`), toda transação nasce com o sinal aplicado (`Transaction.create`) e o banco rejeita qualquer linha fora da regra (constraint `CHECK chk_transaction_amount_sign`).
 
 ---
 
@@ -37,34 +37,25 @@ account-ledger/
 └── src/
     ├── main/
     │   ├── java/com/pismo/accountledger/
-    │   │   ├── AccountLedgerApplication.java
-    │   │   ├── application/
-    │   │   │   └── controllers/       → AccountController (POST/GET), TransactionController (POST)
-    │   │   ├── domain/
-    │   │   │   ├── exceptions/        → ResourceNotFound, ResourceAlreadyExists, InvalidOperation
-    │   │   │   ├── account/           → entities / models / usecases (Create, Find)
-    │   │   │   └── transaction/       → entities (Transaction, OperationType) / models / usecase (Create)
-    │   │   └── infra/
-    │   │       ├── account/repositories/      → AccountRepository
-    │   │       ├── transaction/repositories/  → TransactionRepository
-    │   │       └── handlers/          → GlobalExceptionHandler (@RestControllerAdvice) + ApiError
+    │   │   ├── application/    → controllers REST
+    │   │   ├── domain/         → entities, models (DTOs), use cases e exceptions
+    │   │   └── infra/          → repositories (Spring Data) e exception handler
     │   └── resources/
-    │       ├── application.yaml       → JSON em snake_case, Flyway, datasource
-    │       ├── application-local.yaml
-    │       └── db/migration/
-    │           ├── V1__create_account_table.sql
-    │           └── V2__create_transaction_table.sql
+    │       ├── application.yaml          → JSON em snake_case, Flyway, datasource
+    │       ├── application-local.yaml    → overrides de dev (SQL formatado, logs DEBUG) — profile `local`
+    │       └── db/migration/             → migrations Flyway (V1..V3)
     └── test/
         ├── java/com/pismo/accountledger/
         │   ├── application/controllers/        → AccountControllerTest, TransactionControllerTest (unit, Mockito)
+        │   ├── domain/account/usecases/        → CreateAccountUseCaseTest, FindAccountUseCaseTest
         │   ├── domain/transaction/entities/    → OperationTypeTest (regra de sinal + fromCode)
         │   ├── domain/transaction/usecases/    → CreateTransactionUseCaseTest (orquestração + erros)
         │   ├── integration/                    → ContextTestMockDatabase + Account/Transaction integration
         │   └── helper/                         → AccountTestHelper, TransactionTestHelper
         └── resources/
             ├── application-test.yaml
-            ├── json/account-request.json, transaction-request.json
-            └── scripts_sql/clean-database.sql, load-account.sql
+            ├── json/           → payloads de request usados nos testes
+            └── scripts_sql/    → clean-database.sql, load-account.sql
 ```
 
 ---
@@ -106,7 +97,9 @@ psql -h localhost -p 5432 -U account_ledger -d account_ledger
 make run
 ```
 
-A aplicação sobe em `http://localhost:8080`. O Flyway aplica as migrations (V1..V2) automaticamente.
+A aplicação sobe em `http://localhost:8080`. O Flyway aplica as migrations automaticamente: V1 (função `set_updated_at`), V2 (tabela `account`), V3 (tabela `transaction`).
+
+> 💡 Rodando pela IDE em vez do `make run`, ative o profile `local` (env var `SPRING_PROFILES_ACTIVE=local`) para ter os logs de dev.
 
 ### 3. Endpoints
 

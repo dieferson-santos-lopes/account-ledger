@@ -1,7 +1,6 @@
 package com.pismo.accountledger.domain.transaction.usecases;
 
-import com.pismo.accountledger.domain.exceptions.ResourceNotFoundException;
-import com.pismo.accountledger.domain.transaction.entities.OperationType;
+import com.pismo.accountledger.domain.account.exceptions.AccountNotFoundException;
 import com.pismo.accountledger.domain.transaction.entities.Transaction;
 import com.pismo.accountledger.domain.transaction.models.requests.CreateTransactionRequest;
 import com.pismo.accountledger.domain.transaction.models.responses.TransactionResponse;
@@ -20,18 +19,12 @@ public class CreateTransactionUseCase {
 
   @Transactional
   public TransactionResponse execute(CreateTransactionRequest request) {
-    var operationType = OperationType.fromCode(request.operationTypeId());
-
     var account =
         accountRepository
             .findById(request.accountId())
-            .orElseThrow(
-                () ->
-                    new ResourceNotFoundException("Account " + request.accountId() + " not found"));
+            .orElseThrow(() -> new AccountNotFoundException(request.accountId()));
 
-    var amount = operationType.signed(request.amount());
-    var transaction =
-        Transaction.builder().account(account).operationType(operationType).amount(amount).build();
+    var transaction = Transaction.create(account, request.operationTypeId(), request.amount());
 
     var saved = transactionRepository.save(transaction);
     return TransactionResponse.from(saved);

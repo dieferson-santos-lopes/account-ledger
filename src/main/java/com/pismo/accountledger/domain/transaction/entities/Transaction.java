@@ -11,11 +11,7 @@ import jakarta.persistence.Id;
 import jakarta.persistence.ManyToOne;
 import java.math.BigDecimal;
 import java.time.OffsetDateTime;
-import lombok.AllArgsConstructor;
-import lombok.Builder;
-import lombok.Getter;
-import lombok.NoArgsConstructor;
-import lombok.Setter;
+import lombok.*;
 import org.hibernate.annotations.Generated;
 import org.hibernate.generator.EventType;
 
@@ -25,6 +21,7 @@ import org.hibernate.generator.EventType;
 @NoArgsConstructor
 @AllArgsConstructor
 @Entity
+@EqualsAndHashCode(of = "id")
 public class Transaction {
 
   @Id
@@ -41,4 +38,13 @@ public class Transaction {
 
   @Generated(event = EventType.INSERT)
   private OffsetDateTime eventDate;
+
+  public static Transaction create(
+      Account account, OperationType operationType, BigDecimal amount) {
+    return Transaction.builder()
+        .account(account)
+        .operationType(operationType)
+        .amount(operationType.signed(amount))
+        .build();
+  }
 }

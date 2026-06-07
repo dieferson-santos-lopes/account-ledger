@@ -6,7 +6,11 @@ CREATE TABLE transaction (
     event_date     TIMESTAMP with time zone NOT NULL DEFAULT now(),
     updated_at     TIMESTAMP with time zone NOT NULL DEFAULT now(),
     CONSTRAINT pk_transaction PRIMARY KEY (id),
-    CONSTRAINT fk_transaction_account FOREIGN KEY (account_id) REFERENCES account (id)
+    CONSTRAINT fk_transaction_account FOREIGN KEY (account_id) REFERENCES account (id),
+    CONSTRAINT chk_transaction_amount_sign CHECK (
+        (operation_type = 'CREDIT_VOUCHER' AND amount > 0)
+        OR (operation_type IN ('NORMAL_PURCHASE', 'INSTALLMENT_PURCHASE', 'WITHDRAWAL') AND amount < 0)
+    )
 );
 
 CREATE OR REPLACE TRIGGER trg_transaction_set_updated_at
@@ -18,6 +22,6 @@ COMMENT ON TABLE transaction IS 'Lançamento financeiro associado a uma conta';
 COMMENT ON COLUMN transaction.id IS 'Identificador único da transação (gerado pelo banco)';
 COMMENT ON COLUMN transaction.account_id IS 'Conta à qual a transação pertence (FK -> account.id)';
 COMMENT ON COLUMN transaction.operation_type IS 'Tipo de operação; nome do enum OperationType (NORMAL_PURCHASE, INSTALLMENT_PURCHASE, WITHDRAWAL, CREDIT_VOUCHER)';
-COMMENT ON COLUMN transaction.amount IS 'Valor da transação';
+COMMENT ON COLUMN transaction.amount IS 'Valor da transação; sinal garantido pela chk_transaction_amount_sign (crédito > 0, débito < 0)';
 COMMENT ON COLUMN transaction.event_date IS 'Data/hora em que a transação ocorreu (default now() no insert)';
 COMMENT ON COLUMN transaction.updated_at IS 'Data/hora da última atualização (mantido pela trigger trg_transaction_set_updated_at)';
