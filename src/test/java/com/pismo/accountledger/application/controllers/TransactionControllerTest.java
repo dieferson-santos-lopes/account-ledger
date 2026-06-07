@@ -13,8 +13,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.PropertyNamingStrategies;
-import com.pismo.accountledger.domain.exceptions.InvalidOperationException;
-import com.pismo.accountledger.domain.exceptions.ResourceNotFoundException;
+import com.pismo.accountledger.domain.account.exceptions.AccountNotFoundException;
+import com.pismo.accountledger.domain.transaction.entities.OperationType;
 import com.pismo.accountledger.domain.transaction.models.requests.CreateTransactionRequest;
 import com.pismo.accountledger.domain.transaction.models.responses.TransactionResponse;
 import com.pismo.accountledger.domain.transaction.usecases.CreateTransactionUseCase;
@@ -79,7 +79,7 @@ class TransactionControllerTest {
     then(createTransactionUseCase).should().execute(requestCaptor.capture());
     assertThat(requestCaptor.getValue())
         .extracting("accountId", "operationTypeId")
-        .containsExactly(DEFAULT_ID, CREDIT_VOUCHER_ID);
+        .containsExactly(DEFAULT_ID, OperationType.CREDIT_VOUCHER);
   }
 
   @Test
@@ -90,7 +90,7 @@ class TransactionControllerTest {
         """;
 
     given(createTransactionUseCase.execute(any(CreateTransactionRequest.class)))
-        .willThrow(new ResourceNotFoundException("Account 999 not found"));
+        .willThrow(new AccountNotFoundException(999L));
 
     mockMvc
         .perform(post(CONTEXT_ROOT).contentType(MediaType.APPLICATION_JSON).content(jsonContent))
@@ -105,13 +105,12 @@ class TransactionControllerTest {
         {"account_id": 1, "operation_type_id": 99, "amount": 50.00}
         """;
 
-    given(createTransactionUseCase.execute(any(CreateTransactionRequest.class)))
-        .willThrow(new InvalidOperationException("Invalid operation type: 99"));
-
     mockMvc
         .perform(post(CONTEXT_ROOT).contentType(MediaType.APPLICATION_JSON).content(jsonContent))
         .andExpect(status().isBadRequest())
         .andExpect(jsonPath("message").value("Invalid operation type: 99"));
+
+    then(createTransactionUseCase).shouldHaveNoInteractions();
   }
 
   @Test

@@ -8,7 +8,7 @@ import static org.mockito.BDDMockito.then;
 import static org.mockito.Mockito.never;
 
 import com.pismo.accountledger.domain.account.entities.Account;
-import com.pismo.accountledger.domain.exceptions.ResourceAlreadyExistsException;
+import com.pismo.accountledger.domain.account.exceptions.AccountAlreadyExistsException;
 import com.pismo.accountledger.helper.AccountTestHelper;
 import com.pismo.accountledger.infra.account.repositories.AccountRepository;
 import org.junit.jupiter.api.Test;
@@ -48,7 +48,7 @@ class CreateAccountUseCaseTest {
     given(repository.existsByDocumentNumber(AccountTestHelper.DEFAULT_DOCUMENT_NUMBER))
         .willReturn(true);
 
-    assertThrows(ResourceAlreadyExistsException.class, () -> useCase.execute(request));
+    assertThrows(AccountAlreadyExistsException.class, () -> useCase.execute(request));
 
     then(repository).should(never()).save(any(Account.class));
   }

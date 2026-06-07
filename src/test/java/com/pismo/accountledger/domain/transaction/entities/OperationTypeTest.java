@@ -3,7 +3,7 @@ package com.pismo.accountledger.domain.transaction.entities;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
-import com.pismo.accountledger.domain.exceptions.InvalidOperationException;
+import com.pismo.accountledger.domain.transaction.exceptions.InvalidOperationTypeException;
 import java.math.BigDecimal;
 import org.junit.jupiter.api.Test;
 
@@ -34,6 +34,6 @@ class OperationTypeTest {
 
   @Test
   void shouldThrowWhenCodeIsInvalid() {
-    assertThrows(InvalidOperationException.class, () -> OperationType.fromCode(99));
+    assertThrows(InvalidOperationTypeException.class, () -> OperationType.fromCode(99));
   }
 }

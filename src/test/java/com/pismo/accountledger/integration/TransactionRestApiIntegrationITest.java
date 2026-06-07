@@ -10,9 +10,12 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import com.fasterxml.jackson.annotation.JsonInclude;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.PropertyNamingStrategies;
+import com.pismo.accountledger.domain.transaction.entities.OperationType;
 import com.pismo.accountledger.domain.transaction.models.responses.TransactionResponse;
 import java.math.BigDecimal;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.EnumSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.http.MediaType;
@@ -98,6 +101,26 @@ class TransactionRestApiIntegrationITest extends ContextTestMockDatabase {
         .perform(post(CONTEXT_ROOT).contentType(MediaType.APPLICATION_JSON).content(jsonContent))
         .andExpect(status().isBadRequest())
         .andExpect(jsonPath("message").value("Invalid operation type: 99"));
+  }
+
+  @ParameterizedTest
+  @EnumSource(OperationType.class)
+  @Sql(
+      scripts = {
+        "classpath:scripts_sql/clean-database.sql",
+        "classpath:scripts_sql/load-account.sql"
+      })
+  void shouldPersistTransactionForEveryOperationType(OperationType operationType) throws Exception {
+    var jsonContent =
+        """
+        {"account_id": 1, "operation_type_id": %d, "amount": 25.00}
+        """
+            .formatted(operationType.getCode());
+
+    mockMvc
+        .perform(post(CONTEXT_ROOT).contentType(MediaType.APPLICATION_JSON).content(jsonContent))
+        .andExpect(status().isCreated())
+        .andExpect(jsonPath("operation_type_id").value(operationType.getCode()));
   }
 
   @Test

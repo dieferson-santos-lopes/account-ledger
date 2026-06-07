@@ -6,8 +6,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.BDDMockito.given;
 import static org.mockito.BDDMockito.then;
 
-import com.pismo.accountledger.domain.exceptions.InvalidOperationException;
-import com.pismo.accountledger.domain.exceptions.ResourceNotFoundException;
+import com.pismo.accountledger.domain.account.exceptions.AccountNotFoundException;
 import com.pismo.accountledger.domain.transaction.entities.OperationType;
 import com.pismo.accountledger.domain.transaction.entities.Transaction;
 import com.pismo.accountledger.domain.transaction.models.requests.CreateTransactionRequest;
@@ -37,7 +36,7 @@ class CreateTransactionUseCaseTest {
   void shouldNegateAmountForDebitOperations(OperationType operationType) {
     var request =
         CreateTransactionRequest.builder()
-            .operationTypeId(operationType.getCode())
+            .operationTypeId(operationType)
             .accountId(AccountTestHelper.DEFAULT_ID)
             .amount(new BigDecimal("50.00"))
             .build();
@@ -63,7 +62,7 @@ class CreateTransactionUseCaseTest {
   void shouldKeepAmountPositiveForCreditVoucher() {
     var request =
         CreateTransactionRequest.builder()
-            .operationTypeId(TransactionTestHelper.CREDIT_VOUCHER_ID)
+            .operationTypeId(OperationType.CREDIT_VOUCHER)
             .accountId(AccountTestHelper.DEFAULT_ID)
             .amount(new BigDecimal("50.00"))
             .build();
@@ -91,17 +90,7 @@ class CreateTransactionUseCaseTest {
 
     given(accountRepository.findById(AccountTestHelper.DEFAULT_ID)).willReturn(Optional.empty());
 
-    assertThrows(ResourceNotFoundException.class, () -> useCase.execute(request));
-
-    then(transactionRepository).shouldHaveNoInteractions();
-  }
-
-  @Test
-  void shouldThrowWhenOperationTypeIsInvalid() {
-    var request =
-        new CreateTransactionRequest(AccountTestHelper.DEFAULT_ID, 99, new BigDecimal("50.00"));
-
-    assertThrows(InvalidOperationException.class, () -> useCase.execute(request));
+    assertThrows(AccountNotFoundException.class, () -> useCase.execute(request));
 
     then(transactionRepository).shouldHaveNoInteractions();
   }

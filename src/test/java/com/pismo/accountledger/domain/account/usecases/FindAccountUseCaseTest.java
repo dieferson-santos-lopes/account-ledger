@@ -4,7 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.BDDMockito.given;
 
-import com.pismo.accountledger.domain.exceptions.ResourceNotFoundException;
+import com.pismo.accountledger.domain.account.exceptions.AccountNotFoundException;
 import com.pismo.accountledger.helper.AccountTestHelper;
 import com.pismo.accountledger.infra.account.repositories.AccountRepository;
 import java.util.Optional;
@@ -35,6 +35,6 @@ class FindAccountUseCaseTest {
     var accountId = 999L;
     given(repository.findById(accountId)).willReturn(Optional.empty());
 
-    assertThrows(ResourceNotFoundException.class, () -> useCase.execute(accountId));
+    assertThrows(AccountNotFoundException.class, () -> useCase.execute(accountId));
   }
 }

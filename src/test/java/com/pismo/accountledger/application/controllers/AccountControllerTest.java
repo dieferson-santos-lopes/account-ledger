@@ -14,11 +14,13 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.PropertyNamingStrategies;
 import com.pismo.accountledger.domain.account.AccountConstraints;
+import com.pismo.accountledger.domain.account.exceptions.AccountNotFoundException;
 import com.pismo.accountledger.domain.account.models.requests.CreateAccountRequest;
 import com.pismo.accountledger.domain.account.usecases.CreateAccountUseCase;
 import com.pismo.accountledger.domain.account.usecases.FindAccountUseCase;
-import com.pismo.accountledger.domain.exceptions.ResourceNotFoundException;
 import com.pismo.accountledger.infra.handlers.GlobalExceptionHandler;
+import java.sql.SQLException;
+import org.hibernate.exception.ConstraintViolationException;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -27,6 +29,7 @@ import org.mockito.Captor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.MediaType;
 import org.springframework.http.converter.json.MappingJackson2HttpMessageConverter;
 import org.springframework.test.web.servlet.MockMvc;
@@ -71,8 +74,7 @@ class AccountControllerTest {
 
   @Test
   void shouldReturnNotFoundWhenAccountDoesNotExist() throws Exception {
-    given(findAccountUseCase.execute(999L))
-        .willThrow(new ResourceNotFoundException("Account 999 not found"));
+    given(findAccountUseCase.execute(999L)).willThrow(new AccountNotFoundException(999L));
 
     mockMvc
         .perform(get(CONTEXT_ROOT + "/{accountId}", 999L))
@@ -95,6 +97,42 @@ class AccountControllerTest {
 
     then(createAccountUseCase).should().execute(requestCaptor.capture());
     assertThat(requestCaptor.getValue().documentNumber()).isEqualTo(DEFAULT_DOCUMENT_NUMBER);
+  }
+
+  @Test
+  void shouldReturnConflictWhenUniqueConstraintIsViolated() throws Exception {
+    var jsonContent = getJsonForCreateAccountRequest();
+
+    given(createAccountUseCase.execute(any(CreateAccountRequest.class)))
+        .willThrow(uniqueConstraintViolation());
+
+    mockMvc
+        .perform(post(CONTEXT_ROOT).contentType(MediaType.APPLICATION_JSON).content(jsonContent))
+        .andExpect(status().isConflict())
+        .andExpect(jsonPath("message").value("Resource conflicts with existing data"));
+  }
+
+  @Test
+  void shouldReturnInternalErrorWhenConstraintIsNotUnique() throws Exception {
+    var jsonContent = getJsonForCreateAccountRequest();
+
+    given(createAccountUseCase.execute(any(CreateAccountRequest.class)))
+        .willThrow(checkConstraintViolation());
+
+    mockMvc
+        .perform(post(CONTEXT_ROOT).contentType(MediaType.APPLICATION_JSON).content(jsonContent))
+        .andExpect(status().isInternalServerError())
+        .andExpect(jsonPath("message").value("Unexpected error"));
+  }
+
+  @Test
+  void shouldReturnInternalErrorWhenUnexpectedExceptionOccurs() throws Exception {
+    given(findAccountUseCase.execute(1L)).willThrow(new RuntimeException("boom"));
+
+    mockMvc
+        .perform(get(CONTEXT_ROOT + "/{accountId}", 1L))
+        .andExpect(status().isInternalServerError())
+        .andExpect(jsonPath("message").value("Unexpected error"));
   }
 
   @Test
@@ -121,5 +159,19 @@ class AccountControllerTest {
         .andExpect(status().isBadRequest());
 
     then(createAccountUseCase).shouldHaveNoInteractions();
+  }
+
+  private static DataIntegrityViolationException uniqueConstraintViolation() {
+    return new DataIntegrityViolationException(
+        "could not execute statement",
+        new ConstraintViolationException(
+            "duplicate key value", new SQLException(), "uk_account_document_number"));
+  }
+
+  private static DataIntegrityViolationException checkConstraintViolation() {
+    return new DataIntegrityViolationException(
+        "could not execute statement",
+        new ConstraintViolationException(
+            "check constraint violated", new SQLException(), "chk_transaction_amount_sign"));
   }
 }
